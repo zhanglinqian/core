@@ -673,8 +673,10 @@ def cmd_status(args):
     """Show OMEGA status: memory count, store size, model status."""
     from omega.cli_ui import print_header, print_kv
 
-    print_header("OMEGA Status")
-
+    use_json = getattr(args, "json", False)
+    
+    # Build status data dictionary
+    status_data: dict = {}
     kv: list[tuple[str, str]] = []
 
     # SQLite database (primary backend)
@@ -751,7 +753,14 @@ def cmd_status(args):
         config = json.loads(config_path.read_text())
         kv.append(("Version", config.get("version", "unknown")))
 
-    print_kv(kv)
+    # JSON output
+    if use_json:
+        import json
+        status_data["items"] = kv
+        print(json.dumps(dict(status_data), indent=2))
+    else:
+        print_header("OMEGA Status")
+        print_kv(kv)
 
     # Cloud
     secrets_path = OMEGA_DIR / "secrets.json"
@@ -1795,7 +1804,8 @@ def main():
         "--client", choices=["claude-code"], help="Configure a specific client (MCP registration, hooks)"
     )
 
-    subparsers.add_parser("status", help="Show memory count, store size, model status")
+    status_parser = subparsers.add_parser("status", help="Show memory count, store size, model status")
+    status_parser.add_argument("--json", action="store_true", help="Output as JSON")
 
     doctor_parser = subparsers.add_parser("doctor", help="Verify installation: import, model, database")
     doctor_parser.add_argument("--client", choices=["claude-code"], help="Include client-specific checks (MCP, hooks)")
